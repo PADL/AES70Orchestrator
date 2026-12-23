@@ -154,7 +154,13 @@ extension OcaCoordinator {
           logger.debug("load: skipping already-present profile \(uuidString)")
           continue
         }
-        let profileONo = try await _addProfile(schema: schemaName, name: entry.name, uuid: uuid)
+        // labels can be changed to match another profile's, so a saved name may repeat
+        let profileONo = try await _addProfile(
+          schema: schemaName,
+          name: entry.name,
+          uuid: uuid,
+          allowDuplicateName: true
+        )
         let profile = try _findProfile(oNo: profileONo)
 
         // restore profile state before binding so local objects have their

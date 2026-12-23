@@ -3891,6 +3891,30 @@ struct ProfileRelationTests {
     }
   }
 
+  @Test(arguments: [true, false])
+  func importKeepsProfilesSharingAName(clearExisting: Bool) async throws {
+    let (coordinator, _device) = try await CoordinatorTests._makeCoordinator()
+    var uuids = [UUID]()
+    for name in ["Drums", "Bass"] {
+      let oNo = try await coordinator.addProfile(schema: "SimpleSwitch", name: name)
+      let profile = try await coordinator._findProfile(oNo: oNo)
+      await uuids.append(profile.uuid)
+      // a rename goes through the proxy block, and may match another profile's name
+      await { @OcaDevice in
+        profile.label = "Drums"
+        profile.proxyBlock?.label = "Drums"
+      }()
+    }
+
+    let blob = try await coordinator.export()
+    let (restored, _restoredDevice) = try await CoordinatorTests._makeCoordinator()
+    try await restored.import(from: blob, clearExisting: clearExisting)
+
+    for uuid in uuids {
+      #expect(try await restored.findProfile(uuid: uuid).label == "Drums")
+    }
+  }
+
   @Test
   func filteredExportPreservesBindingsAndLabels() async throws {
     let f = try await Self._makeBoundCoordinator()

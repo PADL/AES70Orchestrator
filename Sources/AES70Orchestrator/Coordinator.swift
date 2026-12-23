@@ -398,10 +398,11 @@ public final class OcaCoordinator: SwiftOCADevice.OcaManager, Sendable, OcaDevic
   func _addProfile(
     schema: String,
     name: String? = nil,
-    uuid: UUID? = nil
+    uuid: UUID? = nil,
+    allowDuplicateName: Bool = false
   ) async throws -> OcaONo {
     let entry = try _schemaEntry(for: schema)
-    if let name, entry.profiles.actionObjects.contains(where: { $0.label == name }) {
+    if !allowDuplicateName, let name, entry.profiles.actionObjects.contains(where: { $0.label == name }) {
       throw OcaCoordinatorError.profileAlreadyExists
     }
     if let uuid, (try? findProfile(uuid: uuid)) != nil {
